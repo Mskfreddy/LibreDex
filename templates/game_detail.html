@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibreDex — {{ game.title }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .detail-page { background: #111318; min-height: 100vh; color: #e8eaf0; }
+    .detail-page .header {
+      background: rgba(17,19,24,.96); backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .detail-page .header-logo a { color: rgba(255,255,255,.85); font-weight: 500; font-size: 15px; }
+    .detail-page .header-logo a:hover { color: #fff; }
+    .hero { position: relative; height: 300px; overflow: hidden; background: #0a0c10; }
+    .hero-bg {
+      position: absolute; inset: 0; background-size: cover; background-position: center 15%;
+      filter: brightness(.35) saturate(1.1); transform: scale(1.04); transition: transform 10s ease;
+    }
+    .hero:hover .hero-bg { transform: scale(1.07); }
+    .hero-fade {
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, transparent 10%, rgba(17,19,24,.8) 70%, #111318 100%);
+    }
+    .hero-content { position: absolute; bottom: 28px; left: 0; right: 0; padding: 0 48px; }
+    .hero-title { font-size: 38px; font-weight: 700; color: #fff; margin: 0 0 14px; line-height: 1.15; text-shadow: 0 2px 16px rgba(0,0,0,.9); }
+    .hero-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .hero-chip { font-size: 13px; color: rgba(255,255,255,.8); background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.12); padding: 5px 14px; border-radius: 20px; backdrop-filter: blur(6px); }
+    .hero-chip-star     { color: #f0a500; background: rgba(240,165,0,.15);    border-color: rgba(240,165,0,.3);    font-weight: 600; }
+    .hero-chip-planned  { color: #a78bfa; background: rgba(167,139,250,.15);  border-color: rgba(167,139,250,.3);  font-weight: 600; }
+    .hero-chip-progress { color: #60a5fa; background: rgba(96,165,250,.15);   border-color: rgba(96,165,250,.3);   font-weight: 600; }
+    .hero-chip-completed{ color: #4ade80; background: rgba(74,222,128,.15);   border-color: rgba(74,222,128,.3);   font-weight: 600; }
+    .page-wrap { max-width: 1180px; margin: 0 auto; padding: 20px 48px 80px; }
+    .main-grid { display: grid; grid-template-columns: 1fr 280px; gap: 32px; align-items: start; }
+    .screens-wrap { margin-bottom: 24px; }
+    .screen-main { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; cursor: pointer; transition: opacity .2s; background: #1c1f28; display: block; border: 1px solid rgba(255,255,255,.05); }
+    .screen-main:hover { opacity: .92; }
+    .screen-thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 8px; }
+    .screen-thumbs img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; cursor: pointer; opacity: .5; border: 2px solid transparent; transition: opacity .2s, border-color .2s; }
+    .screen-thumbs img:hover { opacity: .85; }
+    .screen-thumbs img.active { opacity: 1; border-color: #6366f1; }
+    .no-screens { width: 100%; aspect-ratio: 16/9; background: #1c1f28; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.2); font-size: 13px; }
+    .content-block { background: #1c1f28; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 24px; margin-bottom: 16px; }
+    .content-block h2 { font-size: 16px; font-weight: 600; color: #fff; margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,.07); }
+    .content-block p { font-size: 14px; line-height: 1.8; color: rgba(255,255,255,.7); margin: 0 0 12px; }
+    .content-block p:last-child { margin: 0; }
+    .tags-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-item { font-size: 12px; padding: 5px 14px; border-radius: 20px; background: rgba(99,102,241,.12); color: #818cf8; border: 1px solid rgba(99,102,241,.22); }
+    .sidebar-sticky { position: sticky; top: 80px; display: flex; flex-direction: column; gap: 16px; }
+    .side-cover { width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 10px 30px rgba(0,0,0,.5); background: #1c1f28; }
+    .side-cover img { width: 100%; display: block; object-fit: cover; }
+    .side-cover-empty { width: 100%; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.15); font-size: 14px; }
+    .side-card { background: #1c1f28; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 20px; }
+    .meta-rows { display: flex; flex-direction: column; }
+    .meta-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 13px; }
+    .meta-row:last-child { border: none; padding-bottom: 0; }
+    .meta-key { color: rgba(255,255,255,.4); flex-shrink: 0; }
+    .meta-val { color: rgba(255,255,255,.9); font-weight: 500; text-align: right; }
+    .meta-val a { color: #818cf8; text-decoration: none; }
+    .meta-val a:hover { text-decoration: underline; }
+    .lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.95); z-index: 1000; align-items: center; justify-content: center; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 90vw; max-height: 90vh; border-radius: 12px; object-fit: contain; }
+    .lb-close { position: absolute; top: 24px; right: 32px; font-size: 32px; color: rgba(255,255,255,.6); cursor: pointer; transition: color .2s; }
+    .lb-close:hover { color: #fff; }
+    .loading-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; color: rgba(255,255,255,.3); font-size: 13px; gap: 12px; }
+    .spin { width: 32px; height: 32px; border: 3px solid rgba(255,255,255,.08); border-top-color: #6366f1; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .hero-content { padding: 0 20px; }
+      .page-wrap { padding: 0 20px 60px; }
+      .screen-thumbs { grid-template-columns: repeat(4, 1fr); }
+      .hero-title { font-size: 26px; }
+    }
+  </style>
+</head>
+<body class="detail-page">
+  <header class="header">
+    <div class="header-logo"><a href="/">← Моя колекція</a></div>
+    <div class="header-actions">
+      {% if session.get('role') == 'admin' %}
+        <a href="/admin" class="btn-secondary" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#fff;">Адмін</a>
+      {% endif %}
+      <a href="/profile" class="avatar-btn"         style="{% if session.get('avatar') %}background-image:url('/static/{{ session.avatar }}');background-size:cover;{% endif %}"></a>
+    </div>
+  </header>
+
+  <div class="hero" id="hero">
+    <div class="hero-bg" id="hero-bg"         {% if game.cover_image %}style="background-image:url('{% if game.cover_image.startswith('http') %}{{ game.cover_image }}{% else %}/static/{{ game.cover_image }}{% endif %}')"{% endif %}></div>
+    <div class="hero-fade"></div>
+    <div class="hero-content">
+      <h1 class="hero-title">{{ game.title }}</h1>
+      <div class="hero-chips">
+        
+        {# Рядок очищено: Рік, Жанр та Платформи тепер відображаються тільки праворуч у сайдбарі #}
+
+        {% if game.rating and game.rating > 0 %}
+          <span class="hero-chip hero-chip-star">
+            {% for i in range(game.rating) %}★{% endfor %} {{ game.rating }}/5
+          </span>
+        {% endif %}
+        
+        {% if game.status == 'planned' %}
+          <span class="hero-chip hero-chip-planned">Планую</span>
+        {% elif game.status == 'in_progress' %}
+          <span class="hero-chip hero-chip-progress">Граю</span>
+        {% elif game.status == 'completed' %}
+          <span class="hero-chip hero-chip-completed">Пройдено</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="page-wrap">
+    <div class="main-grid">
+      <div class="left-col">
+        <div class="screens-wrap">
+          <div id="screens-inner">
+            <div class="loading-box"><div class="spin"></div>Завантаження скріншотів...</div>          </div>
+        </div>
+        <div class="content-block">
+          <h2>Про гру</h2>
+          <div id="desc-inner">
+            {% if game.description %}
+              <p>{{ game.description }}</p>
+            {% else %}
+              <div class="loading-box"><div class="spin"></div>Завантаження опису...</div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="content-block" id="tags-block" style="display:none">
+          <h2>Теги</h2>
+          <div class="tags-wrap" id="tags-inner"></div>
+        </div>
+      </div>
+      <aside>
+        <div class="sidebar-sticky">
+          <div class="side-cover" id="side-cover-wrap">
+            {% if game.cover_image %}
+              <img src="{% if game.cover_image.startswith('http') %}{{ game.cover_image }}{% else %}/static/{{ game.cover_image }}{% endif %}"                   alt="{{ game.title }}" id="side-cover-img">
+            {% else %}
+              <div class="side-cover-empty" id="side-cover-empty">Обкладинка завантажується...</div>
+            {% endif %}
+          </div>
+          <div class="side-card">
+            <div class="meta-rows">
+              {% if game.developer %}
+              <div class="meta-row">
+                <span class="meta-key">Розробник</span>
+                <span class="meta-val">{{ game.developer }}</span>
+              </div>
+              {% else %}
+              <div class="meta-row" id="meta-dev" style="display:none">
+                <span class="meta-key">Розробник</span>
+                <span class="meta-val" id="meta-dev-val"></span>
+              </div>
+              {% endif %}
+              {% if game.publisher %}
+              <div class="meta-row">
+                <span class="meta-key">Видавець</span>
+                <span class="meta-val">{{ game.publisher }}</span>
+              </div>
+              {% else %}
+              <div class="meta-row" id="meta-pub" style="display:none">
+                <span class="meta-key">Видавець</span>
+                <span class="meta-val" id="meta-pub-val"></span>
+              </div>
+              {% endif %}
+              <div class="meta-row">
+                <span class="meta-key">Рік</span>
+                <span class="meta-val">{{ game.year }}</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Жанр</span>
+                <span class="meta-val">{{ game.genre }}</span>
+              </div>
+              {% if game.platforms %}
+              <div class="meta-row">
+                <span class="meta-key">Платформи</span>
+                <span class="meta-val">{{ game.platforms }}</span>
+              </div>
+              {% endif %}
+              <div class="meta-row" id="meta-date" style="display:none">
+                <span class="meta-key">Вийшла</span>
+                <span class="meta-val" id="meta-date-val"></span>
+              </div>
+              <div class="meta-row" id="meta-site" style="display:none">
+                <span class="meta-key">Сайт</span>
+                <span class="meta-val"><a id="meta-site-url" href="#" target="_blank">Відкрити →</a></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <div class="lightbox" id="lightbox">
+    <span class="lb-close" onclick="closeLb()">✕</span>    <img src="" id="lb-img" alt="">
+  </div>
+  <script>  // ── Slug URL ──────────────────────────────────────
+  (function() {
+    const title = {{ game.title | tojson }};
+    const slug  = title.toLowerCase().replace(/[^a-z0-9а-яіїєґ]+/g, '-').replace(/^-|-$/g, '');
+    const newUrl = '/game/' + slug;
+    if (window.location.pathname !== newUrl) history.replaceState(null, '', newUrl);
+  })();
+  // ── Lightbox ─────────────────────────────────────
+  function openLb(src) {
+    document.getElementById('lb-img').src = src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLb() { document.getElementById('lightbox').classList.remove('open'); }
+  document.getElementById('lightbox').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeLb();
+  });
+  function switchScreen(src, el) {
+    document.getElementById('main-screen').src = src;
+    document.querySelectorAll('.screen-thumbs img').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+  // ── RAWG ─────────────────────────────────────────
+  const KEY  = '55e944d521e04b27893d287599fb4007';
+  const NAME = {{ game.title | tojson }};
+  async function loadRawg() {
+    try {
+      const sr = await fetch(`https://api.rawg.io/api/games?key=${KEY}&search=${encodeURIComponent(NAME)}&page_size=1`);
+      const sd = await sr.json();
+      if (!sd.results?.length) { noScreens(); return; }
+      const gid = sd.results[0].id;
+      const [dr, scr] = await Promise.all([
+        fetch(`https://api.rawg.io/api/games/${gid}?key=${KEY}`),
+        fetch(`https://api.rawg.io/api/games/${gid}/screenshots?key=${KEY}&page_size=8`)
+      ]);
+      const d  = await dr.json();
+      const sc = await scr.json();
+      // Опис
+      const descEl = document.getElementById('desc-inner');
+      if (descEl.querySelector('.spin') && d.description_raw) {
+        descEl.innerHTML = d.description_raw
+          .replace(/\r\n\r\n/g, '\n\n').trim()
+          .split('\n\n').slice(0, 5)
+          .map(p => `<p>${p}</p>`).join('');
+      }
+      // Hero bg fallback
+      const heroBg = document.getElementById('hero-bg');
+      if (!heroBg.style.backgroundImage && sc.results?.length) {
+        heroBg.style.backgroundImage = `url(${sc.results[0].image})`;
+      }
+      // Обкладинка з RAWG якщо немає своєї
+      const emptyCover = document.getElementById('side-cover-empty');
+      if (emptyCover && d.background_image) {
+        emptyCover.outerHTML = `<img src="${d.background_image}" alt="" id="side-cover-img" style="width:100%;display:block;object-fit:cover;">`;
+      }
+      // Розробник з RAWG якщо немає в базі
+      if (d.developers?.length) {
+        const devEl = document.getElementById('meta-dev');
+        if (devEl) {
+          devEl.style.display = 'flex';
+          document.getElementById('meta-dev-val').textContent = d.developers.map(x => x.name).join(', ');
+        }
+      }
+      // Видавець з RAWG якщо немає в базі
+      if (d.publishers?.length) {
+        const pubEl = document.getElementById('meta-pub');
+        if (pubEl) {
+          pubEl.style.display = 'flex';
+          document.getElementById('meta-pub-val').textContent = d.publishers.map(x => x.name).join(', ');
+        }
+      }
+      // Дата і сайт
+      if (d.released) {
+        document.getElementById('meta-date').style.display = 'flex';
+        document.getElementById('meta-date-val').textContent = d.released;
+      }
+      if (d.website) {
+        document.getElementById('meta-site').style.display = 'flex';
+        document.getElementById('meta-site-url').href = d.website;
+      }
+      // Теги
+      if (d.tags?.length) {
+        document.getElementById('tags-block').style.display = 'block';
+        document.getElementById('tags-inner').innerHTML =
+          d.tags.slice(0, 14).map(t => `<span class="tag-item">${t.name}</span>`).join('');
+      }
+      // Скріншоти
+      if (sc.results?.length) {
+        const imgs = sc.results;
+        document.getElementById('screens-inner').innerHTML = `
+          <img src="${imgs[0].image}" class="screen-main" id="main-screen"               onclick="openLb('${imgs[0].image}')" alt="screenshot">
+          <div class="screen-thumbs">
+            ${imgs.map((s,i) => `
+              <img src="${s.image}" class="${i===0?'active':''}"                   onclick="switchScreen('${s.image}',this)" alt="">
+            `).join('')}
+          </div>`;
+      } else {
+        noScreens();
+      }
+    } catch(e) {
+      console.error(e);
+      noScreens();
+    }
+  }
+  function noScreens() {
+    document.getElementById('screens-inner').innerHTML =
+      '<div class="no-screens">Скріншоти недоступні</div>';
+  }
+  loadRawg();
+  </script>
+</body>
+</html>

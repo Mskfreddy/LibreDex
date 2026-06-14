@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibreDex — Додати гру</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-logo"><a href="/">Додати гру</a></div>
+    <div class="header-actions">
+      <a href="/" class="btn-secondary">Назад</a>
+    </div>
+  </header>
+
+  <main class="form-page">
+    <h1>Додати нову гру</h1>
+
+    {% if error %}
+      <div class="error-msg">{{ error }}</div>
+    {% endif %}
+
+    <form action="/game/add" method="POST">
+      <div class="form-group">
+        <label>Назва гри *</label>
+        <input type="text" name="title" placeholder="Введіть назву" required>
+      </div>
+      <div class="form-group">
+        <label>Рік випуску *</label>
+        <input type="number" name="year" placeholder="2024" min="1970" max="2030" required>
+      </div>
+      <div class="form-group">
+        <label>Жанр</label>
+        <input type="text" name="genre" placeholder="Action/RPG, Стратегія...">
+      </div>
+      <div class="form-group">
+        <label>Статус</label>
+        <select name="status">
+          <option value="planned">Заплановано</option>
+          <option value="in_progress">В процесі</option>
+          <option value="completed">Завершено</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Додати гру</button>
+        <a href="/" class="btn-secondary">Скасувати</a>
+      </div>
+    </form>
+  </main>
+
+</body>
+</html>

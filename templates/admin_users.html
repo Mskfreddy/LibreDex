@@ -1,0 +1,75 @@
+\<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibreDex — Користувачі</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .nav-item { display: flex; align-items: center; gap: 10px; }
+    .nav-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: .7; }
+    .nav-item.active .nav-icon, .nav-item:hover .nav-icon { opacity: 1; }
+  </style>
+</head>
+<body class="admin-page">
+  <aside class="sidebar">
+    <div style="padding:16px 20px;font-size:18px;font-weight:300;border-bottom:1px solid var(--color-border);margin-bottom:8px;">LibreDex</div>
+    <nav class="sidebar-nav">
+      <a href="/admin" class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Головна панель
+      </a>
+      <a href="/admin/users" class="nav-item active">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Користувачі
+      </a>
+      <a href="/admin/games" class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Управління іграми
+      </a>
+      <div class="sidebar-divider"></div>
+      <a href="/" class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        На головну сайту
+      </a>
+    </nav>
+  </aside>
+  <div class="admin-main">
+    <header class="admin-header">
+      <div class="admin-header-logo">Панель адміністратора</div>
+      <div class="admin-header-right">
+        <span class="badge badge--admin">ADMIN</span>
+        <a href="/profile" class="avatar-btn"
+           style="{% if session.get('avatar') %}background-image:url('/static/{{ session.avatar }}');background-size:cover;{% endif %}"></a>
+      </div>
+    </header>
+    <main class="admin-content">
+      <h1 class="admin-page-title">Користувачі</h1>
+      <p class="admin-page-subtitle">Всі зареєстровані акаунти</p>
+      <table class="admin-table">
+        <thead>
+          <tr><th>ID</th><th>Нікнейм</th><th>E-mail</th><th>Роль</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>#{{ u.id }}</td>
+            <td>{{ u.nickname }}</td>
+            <td>{{ u.email }}</td>
+            <td>
+              {% if u.role == 'admin' %}
+                <span class="badge badge--admin">ADMIN</span>
+              {% else %}
+                <span style="color:var(--color-muted)">user</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="text-align:center;color:var(--color-muted);padding:32px;">Немає користувачів</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </main>
+  </div>
+</body>
+</html>

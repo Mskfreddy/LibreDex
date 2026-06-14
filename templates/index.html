@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibreDex — Моя колекція</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .card-link {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            cursor: pointer;
+        }
+        .card-actions {
+            padding: 8px 12px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .game-card {
+            position: relative;
+            overflow: visible;
+            user-select: none;
+        }
+        .game-card.dragging {
+            opacity: .5;
+            transform: scale(1.04) rotate(1deg);
+            box-shadow: 0 16px 40px rgba(0,0,0,.25);
+            z-index: 50;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="catalog-page">
+
+    <div class="page-loader" id="page-loader">
+        <div class="spinner"></div>
+        <div style="color:var(--primary); font-weight:600; letter-spacing:1px;">LIBREDEX</div>
+    </div>
+
+    <header class="header">
+        <div class="header-logo"><a href="/">Моя колекція</a></div>
+        <form class="header-search" action="/" method="GET">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="search" placeholder="Пошук..." name="q" value="{{ query }}">
+        </form>
+        <div class="header-actions">
+            {% if session.get('role') == 'admin' %}
+                <a href="/admin" class="btn-secondary">Адмін</a>
+            {% endif %}
+            <a href="/collection/add" class="btn-primary">Додати до колекції</a>
+            <a href="/profile" class="avatar-btn"
+               style="{% if session.get('avatar') %}background-image:url('/static/{{ session.avatar }}');background-size:cover;{% endif %}"></a>
+        </div>
+    </header>
+
+    <main class="catalog-main">
+        <nav class="filters">
+            <span class="filters-label">СТАТУС:</span>
+            <a href="?status=all&q={{ query }}&sort={{ sort }}"         class="filter-btn {% if status == 'all'         %}active{% endif %}">Всі</a>
+            <a href="?status=planned&q={{ query }}&sort={{ sort }}"     class="filter-btn {% if status == 'planned'     %}active{% endif %}">Заплановано</a>
+            <a href="?status=in_progress&q={{ query }}&sort={{ sort }}" class="filter-btn {% if status == 'in_progress' %}active{% endif %}">В процесі</a>
+            <a href="?status=completed&q={{ query }}&sort={{ sort }}"   class="filter-btn {% if status == 'completed'   %}active{% endif %}">Завершено</a>
+        </nav>
+
+        <div class="catalog-toolbar">
+            <p class="catalog-count" id="stats-counter">Показано <span>{{ total }}</span> елементів</p>
+            <select class="sort-select" onchange="window.location.href='?status={{ status }}&q={{ query }}&sort='+this.value">
+                <option value="name"   {% if sort=='name'   %}selected{% endif %}>Сортувати: За назвою</option>
+                <option value="year"   {% if sort=='year'   %}selected{% endif %}>Сортувати: За роком</option>
+                <option value="rating" {% if sort=='rating' %}selected{% endif %}>Сортувати: За рейтингом</option>
+            </select>
+        </div>
+
+        <div class="cards-grid" id="cards-grid">
+            {% for game in games %}
+            <article class="game-card" data-id="{{ game.id }}" data-title="{{ game.title }}">
+
+                <div class="card-link" data-href="/game/{{ game.game_id }}">
+                    <div class="card-cover {% if not game.cover_image and not game.cover %}card-cover-empty{% endif %}"
+                         {% if game.cover_image %}style="background-image:url('/static/{{ game.cover_image }}')"
+                         {% elif game.cover %}style="background-image:url('/static/{{ game.cover }}')"{% endif %}>
+
+                        {% if not game.cover_image and not game.cover %}🎮{% endif %}
+
+                        {% if game.status == 'completed' %}<span class="badge badge--completed">Завершено</span>
+                        {% elif game.status == 'in_progress' %}<span class="badge badge--in-progress">В процесі</span>
+                        {% elif game.status == 'planned' %}<span class="badge badge--planned">Заплановано</span>{% endif %}
+                    </div>
+
+                    <div class="card-info">
+                        <h3 class="card-title">{{ game.title }}</h3>
+                        <p class="card-meta">{{ game.year }} · {{ game.genre }}</p>
+                    </div>
+                </div>
+
+                <div class="card-actions">
+                    <div class="star-rating" data-id="{{ game.id }}">
+                        {% for i in range(1,6) %}
+                        <span class="star {% if i <= game.rating %}filled{% endif %}" data-val="{{ i }}">★</span>
+                        {% endfor %}
+                    </div>
+                    <div class="card-status-btns">
+                        <form method="POST" action="/game/status/{{ game.id }}">
+                            <button name="status" value="planned"     {% if game.status=='planned'     %}class="active"{% endif %}>Планую</button>
+                            <button name="status" value="in_progress" {% if game.status=='in_progress' %}class="active"{% endif %}>В процесі</button>
+                            <button name="status" value="completed"   {% if game.status=='completed'   %}class="active"{% endif %}>Завершено</button>
+                        </form>
+                    </div>
+                </div>
+
+            </article>
+            {% endfor %}
+        </div>
+
+        <div class="empty-state" id="empty-state-view" style="{% if games %}display:none;{% endif %}">
+            <div style="font-size:48px;margin-bottom:16px;">🎮</div>
+            <h3>Колекція порожня</h3>
+            <p>Додайте ігри зі списку, щоб почати</p>
+            <a href="/collection/add" class="btn-primary" style="margin-top:12px;">Додати гру</a>
+        </div>
+    </main>
+
+    <div class="trash-zone" id="trash-zone" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+    Перетягни сюди щоб видалити
+    </div>
+
+    <div class="modal-overlay" id="del-modal">
+    <div class="modal-box">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div style="width:44px;height:44px;border-radius:50%;background:#fff0f0;color:#e03e3e;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"></path>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                </svg>
+            </div>
+            <div>
+                <p style="font-weight:600;margin:0 0 2px;">Видалити гру?</p>
+                <p style="font-size:13px;color:var(--color-muted);margin:0" id="del-game-name">—</p>
+            </div>
+        </div>
+        <p style="font-size:13px;color:var(--color-muted);margin:0 0 20px;">
+            Гру буде видалено з вашої колекції. Цю дію не можна скасувати.
+            </p>
+            <div style="display:flex;gap:10px;">
+                <button class="btn-secondary" onclick="closeDelModal()" style="flex:1;">Скасувати</button>
+                <button class="btn-danger"    onclick="confirmDelete()" style="flex:1;">Так, видалити</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ── Лоадер ───────────────────────────────────────
+    window.addEventListener('load', () => {
+        document.getElementById('page-loader').classList.add('hidden');
+    });
+
+    // ── Зірки ────────────────────────────────────────
+    document.querySelectorAll('.star-rating').forEach(function(widget) {
+        const stars = widget.querySelectorAll('.star');
+        const ugId  = widget.dataset.id;
+        stars.forEach(function(star) {
+            star.addEventListener('mouseenter', function() {
+                const val = parseInt(this.dataset.val);
+                stars.forEach(s => s.style.color = parseInt(s.dataset.val) <= val ? '#f0a500' : 'var(--color-border)');
+            });
+            widget.addEventListener('mouseleave', function() {
+                stars.forEach(s => s.style.color = s.classList.contains('filled') ? '#f0a500' : 'var(--color-border)');
+            });
+            star.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/game/rating/' + ugId;
+                const inp = document.createElement('input');
+                inp.type = 'hidden'; inp.name = 'rating'; inp.value = this.dataset.val;
+                form.appendChild(inp);
+                document.body.appendChild(form);
+                form.submit();
+            });
+        });
+    });
+
+    // ── Видалення ─────────────────────────────────────
+    var currentCard = null;
+    var deleteUrl   = null;
+    var trashZone   = document.getElementById('trash-zone');
+
+    function closeDelModal() {
+        document.getElementById('del-modal').classList.remove('open');
+        currentCard = null;
+        deleteUrl   = null;
+    }
+
+    function confirmDelete() {
+        if (!deleteUrl || !currentCard) return;
+        
+        // Фікс: зберігаємо посилання на картку локально, щоб setTimeout не втратив її після закриття модалки
+        const cardToRemove = currentCard; 
+
+        fetch(deleteUrl, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                cardToRemove.classList.add('row-fade-out');
+                setTimeout(() => { 
+                    cardToRemove.remove(); // Тепер точно видаляє елемент з HTML!
+                    updateStats(); 
+                }, 400);
+            }
+            closeDelModal();
+        })
+        .catch(() => closeDelModal());
+    }
+
+    function updateStats() {
+        const span = document.querySelector('#stats-counter span');
+        if (!span) return;
+        const n = parseInt(span.innerText) - 1;
+        span.innerText = n;
+        if (n <= 0) {
+            document.getElementById('cards-grid').style.display = 'none';
+            document.getElementById('empty-state-view').style.display = 'block';
+        }
+    }
+
+    document.getElementById('del-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeDelModal();
+    });
+
+    // ── Картки: клік або drag ─────────────────────────
+    var DRAG_THRESHOLD = 10; // px — скільки треба потягнути щоб вважалось drag
+
+    document.querySelectorAll('.game-card').forEach(function(card) {
+        const id    = card.dataset.id;
+        const title = card.dataset.title;
+        const link  = card.querySelector('.card-link');
+
+        var mouseStartX  = 0;
+        var mouseStartY  = 0;
+        var isDragging   = false;
+        var dragStarted  = false;
+
+        card.addEventListener('mousedown', function(e) {
+            // Ігноруємо кліки на кнопках і зірках
+            if (e.target.closest('.card-actions')) return;
+            if (e.button !== 0) return; // тільки ліва кнопка
+
+            mouseStartX = e.clientX;
+            mouseStartY = e.clientY;
+            isDragging  = false;
+            dragStarted = false;
+
+            function onMouseMove(e) {
+                const dx = Math.abs(e.clientX - mouseStartX);
+                const dy = Math.abs(e.clientY - mouseStartY);
+
+                if (!dragStarted && (dx > DRAG_THRESHOLD || dy > DRAG_THRESHOLD)) {
+                    // Почали тягнути
+                    dragStarted = true;
+                    isDragging  = true;
+                    currentCard = card;
+                    card.classList.add('dragging');
+                    trashZone.classList.add('visible');
+                }
+
+                if (dragStarted) {
+                    // Перевіряємо чи над кошиком
+                    const overTrash = e.clientY > window.innerHeight - 100;
+                    trashZone.classList.toggle('over', overTrash);
+                }
+            }
+
+            function onMouseUp(e) {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup',   onMouseUp);
+
+                card.classList.remove('dragging');
+                const overTrash = e.clientY > window.innerHeight - 100;
+                trashZone.classList.remove('visible', 'over');
+
+                if (dragStarted && overTrash) {
+                    // Відпустили над кошиком — показуємо модалку
+                    document.getElementById('del-game-name').textContent = title;
+                    deleteUrl = '/game/delete/' + id;
+                    document.getElementById('del-modal').classList.add('open');
+                } else if (!dragStarted) {
+                    // Не тягнули — це клік, переходимо на деталі
+                    if (link) window.location.href = link.dataset.href;
+                }
+
+                dragStarted = false;
+                isDragging  = false;
+            }
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup',   onMouseUp);
+        });
+    });
+    </script>
+</body>
+</html>

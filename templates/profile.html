@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibreDex — Профіль</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="header">
+    <div class="header-logo"><a href="/">Профіль</a></div>
+    <div class="header-actions">
+      <a href="/" class="btn-secondary">До колекції</a>
+      <a href="/logout" class="btn-secondary">Вийти</a>
+    </div>
+  </header>
+  <main class="profile-main">
+    <section class="profile-card">
+      <div class="profile-avatar"
+           {% if user.avatar %}style="background-image:url('/static/{{ user.avatar }}');"{% endif %}></div>
+      <div class="profile-info">
+        <h2 class="profile-name">{{ user.nickname }}</h2>
+        <p class="profile-email">{{ user.email }}</p>
+        <a href="/profile/edit" class="btn-primary">Редагувати профіль</a>
+      </div>
+      {% if user.role == 'admin' %}
+        <span class="badge badge--admin">ADMIN</span>
+      {% endif %}
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <p class="stat-label">Всього ігор</p>
+        <p class="stat-value">{{ stats.total }}</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">В процесі</p>
+        <p class="stat-value">{{ stats.in_progress }}</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Завершено</p>
+        <p class="stat-value">{{ stats.completed }}</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Заплановано</p>
+        <p class="stat-value">{{ stats.planned }}</p>
+      </div>
+    </section>
+
+    {% if stats.total > 0 %}
+    <section style="margin-top:28px;padding:24px;border:1px solid var(--color-border);border-radius:12px;">
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:16px;">Прогрес колекції</h3>
+      <div style="display:flex;gap:4px;height:12px;border-radius:6px;overflow:hidden;">
+        {% set completed_pct = (stats.completed / stats.total * 100) | int %}
+        {% set progress_pct  = (stats.in_progress / stats.total * 100) | int %}
+        {% set planned_pct   = (stats.planned / stats.total * 100) | int %}
+        <div style="width:{{ completed_pct }}%;background:#2d6a4f;" title="Завершено {{ stats.completed }}"></div>
+        <div style="width:{{ progress_pct }}%;background:#1d6fa4;"  title="В процесі {{ stats.in_progress }}"></div>
+        <div style="width:{{ planned_pct }}%;background:#a44b1d;"   title="Заплановано {{ stats.planned }}"></div>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--color-muted);">
+        <span><span style="color:#2d6a4f">■</span> Завершено {{ completed_pct }}%</span>
+        <span><span style="color:#1d6fa4">■</span> В процесі {{ progress_pct }}%</span>
+        <span><span style="color:#a44b1d">■</span> Заплановано {{ planned_pct }}%</span>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>

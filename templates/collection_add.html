@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibreDex — Додати до колекції</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="header">
+    <div class="header-logo"><a href="/">← Моя колекція</a></div>
+  </header>
+
+  <main class="form-page" style="max-width:640px;">
+    <h1>Додати гру до колекції</h1>
+
+    {% if error %}
+      <div class="error-msg">{{ error }}</div>
+    {% endif %}
+
+    {% if not all_games %}
+      <div class="empty-state">
+        <div style="font-size:48px;margin-bottom:16px;">🎮</div>
+        <h3>Глобальна база порожня</h3>
+        <p>Адміністратор ще не додав жодної гри. Зачекайте або зверніться до адміна.</p>
+        <a href="/" class="btn-secondary" style="margin-top:12px;">Назад</a>
+      </div>
+    {% else %}
+
+    <form action="/collection/add" method="POST">
+
+      <div class="form-group">
+        <label>Пошук гри</label>
+        <input type="text" id="gameSearch" placeholder="Введіть назву..." oninput="filterGames(this.value)" style="margin-bottom:8px;">
+      </div>
+
+      <div class="form-group">
+        <label>Оберіть гру *</label>
+        <div class="game-select-list" id="gameList">
+          {% for game in all_games %}
+          <label class="game-select-item" id="item-{{ game.id }}">
+            <input type="radio" name="game_id" value="{{ game.id }}" required>
+            <div class="game-cover-thumb" {% if game.cover_image %}style="background-image:url('/static/{{ game.cover_image }}')"{% endif %}>
+              {% if not game.cover_image %}🎮{% endif %}
+            </div>
+            <div class="game-info-small">
+              <strong>{{ game.title }}</strong>
+              <span>{{ game.year }} · {{ game.genre }}</span>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Статус</label>
+        <select name="status">
+          <option value="planned">Заплановано</option>
+          <option value="in_progress">В процесі</option>
+          <option value="completed">Завершено</option>
+        </select>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Додати до колекції</button>
+        <a href="/" class="btn-secondary">Скасувати</a>
+      </div>
+    </form>
+    {% endif %}
+  </main>
+
+  <script>
+  function filterGames(q) {
+    q = q.toLowerCase();
+    document.querySelectorAll('.game-select-item').forEach(function(el) {
+      var name = el.querySelector('strong').textContent.toLowerCase();
+      el.style.display = name.includes(q) ? '' : 'none';
+    });
+  }
+  </script>
+
+</body>
+</html>

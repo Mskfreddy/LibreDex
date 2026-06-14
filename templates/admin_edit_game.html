@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibreDex — Редагувати гру</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="header">
+    <div class="header-logo"><a href="/admin/games">← Назад до списку ігор</a></div>
+  </header>
+  <main class="form-page" style="max-width:700px; margin:40px auto; padding:20px;">
+    <h1 style="margin-bottom:20px;">Редагувати: {{ game.title }}</h1>
+    {% if error %}
+      <div class="error-msg" style="color:#c0392b;background:#fff0f0;padding:10px;border-radius:8px;margin-bottom:20px;">{{ error }}</div>
+    {% endif %}
+    <form action="/admin/edit_game/{{ game.id }}" method="POST" enctype="multipart/form-data">
+      <div class="form-group">
+        <label>Назва гри *</label>
+        <input type="text" name="title" class="form-control" value="{{ game.title }}" required>
+      </div>
+      <div class="form-group">
+        <label>Рік випуску *</label>
+        <input type="number" name="year" class="form-control" value="{{ game.year }}" min="1970" max="2030" required>
+      </div>
+      <div class="form-group">
+        <label>Жанри</label>
+        <div class="genre-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:8px;">
+          {% set current_genres = game.genre.split(', ') if game.genre else [] %}
+          {% for g in ["Action","RPG","Action/RPG","Стратегія","Симулятор","Пригоди","Платформер","Шутер","Спорт","Гонки","Хоррор","Пазл","MMORPG","Файтинг","Інді"] %}
+          <label class="genre-check" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
+            <input type="checkbox" name="genres" value="{{ g }}" {% if g in current_genres %}checked{% endif %}>
+            {{ g }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Розробник</label>
+        <input type="text" name="developer" class="form-control" value="{{ game.developer or '' }}" placeholder="CD Projekt Red">
+      </div>
+      <div class="form-group">
+        <label>Видавець</label>
+        <input type="text" name="publisher" class="form-control" value="{{ game.publisher or '' }}" placeholder="CD Projekt">
+      </div>
+      <div class="form-group">
+        <label>Платформи</label>
+        <input type="text" name="platforms" class="form-control" value="{{ game.platforms or '' }}" placeholder="PC, PS5, Xbox Series X">
+      </div>
+      <div class="form-group">
+        <label>Опис</label>
+        <textarea name="description" class="form-control" rows="4" placeholder="Короткий опис гри...">{{ game.description or '' }}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Нова обкладинка</label>
+        {% if game.cover_image %}
+        <div style="margin-bottom:12px;">
+          <img src="/static/{{ game.cover_image }}" alt="Поточна обкладинка" style="width:120px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--color-border);">
+          <p style="font-size:11px;color:var(--color-muted);margin:4px 0 0;">Поточна обкладинка</p>
+        </div>
+        {% endif %}
+        <input type="file" name="cover" class="form-control" accept="image/png,image/jpeg,image/webp">
+        <small style="color:var(--color-muted);font-size:12px;display:block;margin-top:4px;">Залиште порожнім, щоб не змінювати поточну обкладинку</small>
+      </div>
+      <div class="form-actions" style="display:flex;gap:12px;margin-top:30px;">
+        <button type="submit" class="btn-primary" style="flex:1;">Зберегти зміни</button>
+        <a href="/admin/games" class="btn-secondary" style="flex:1;text-align:center;display:block;">Скасувати</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

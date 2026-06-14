@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibreDex — Редагувати профіль</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-logo"><a href="/profile">Редагування профілю</a></div>
+    <div class="header-actions">
+      <a href="/profile" class="btn-secondary">Скасувати</a>
+    </div>
+  </header>
+
+  <main class="form-page">
+    <h1>Редагувати профіль</h1>
+
+    {% if error %}
+      <div class="error-msg">{{ error }}</div>
+    {% endif %}
+
+    <form action="/profile/edit" method="POST" enctype="multipart/form-data">
+      <div class="form-group">
+        <label>Нікнейм *</label>
+        <input type="text" name="nickname" value="{{ user.nickname }}" required>
+      </div>
+      <div class="form-group">
+        <label>E-mail</label>
+        <input type="email" value="{{ user.email }}" disabled
+               style="background: var(--color-surface); color: var(--color-muted);">
+        <small style="color:var(--color-muted); font-size:11px;">E-mail змінити не можна</small>
+      </div>
+      <div class="form-group">
+        <label>Аватар</label>
+        <input type="file" name="avatar" accept="image/png,image/jpeg">
+        <small style="color:var(--color-muted); font-size:11px;">PNG або JPG, до 2MB</small>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Зберегти</button>
+        <a href="/profile" class="btn-secondary">Скасувати</a>
+      </div>
+    </form>
+  </main>
+
+</body>
+</html>
